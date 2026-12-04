@@ -1,0 +1,15 @@
+---
+description: Readability, reviewability, and maintainability come first in every change. Applies to every session, because the preference is about the change rather than a file type.
+alwaysApply: true
+---
+
+# Coding preferences
+
+- Write code a reviewer can read once and understand. Readability, reviewability, and maintainability come before cleverness and before line count.
+- Use fewer lines when that is clearer. Use more lines when that is clearer. Do not compress code to look small.
+- Match the surrounding code's naming, structure, and idiom.
+- Keep each change to what the current milestone asks for. Do not build ahead.
+- Prefer the framework's built-in feature over a new dependency or a custom helper.
+- Name things for what they mean in this domain: brand, review, industry, reviewer.
+- A comment states a constraint the code cannot show. Do not narrate the next line.
+- Keep commits to one increment of functionality. Prefer smaller commits.

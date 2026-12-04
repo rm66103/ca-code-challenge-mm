@@ -1,0 +1,22 @@
+---
+description: Docker Compose, build contexts, and how the auth library is installed. Applies to Dockerfiles, Compose files, and Python dependency manifests.
+globs: "**/Dockerfile,**/Dockerfile.*,**/docker-compose*.{yml,yaml},**/compose.{yml,yaml},**/*requirements*.txt,**/pyproject.toml"
+alwaysApply: false
+---
+
+# Environment
+
+- Docker Compose runs the services this repo owns: the main Django app and the auth Django service. Each has its own SQLite file on its own volume.
+- The main app, the auth service, the frontend, and the Sass live in sibling folders in this repo.
+- Each service's Docker build context is that service's folder only. A Dockerfile never copies the repo root or a sibling folder (`COPY ../frontend` cannot work).
+- Anything a service image needs from outside its folder is built inside that folder's context or installed as a dependency. It is never copied across.
+- The shared auth library lives in its own Git repo. Each service installs it from a git URL pinned to a tag in that service's requirements file:
+
+```text
+git+https://github.com/<owner>/<auth-lib>.git@v1.2.3
+```
+
+- Each service pins its own tag. Upgrading one service does not upgrade the other.
+- WordPress is not in the compose file. Do not start the WordPress stack, and do not add it as a service or a profile.
+- The import loads `db/dump.sql` into a throwaway MariaDB and reads from it. That MariaDB is not the WordPress stack.
+- On the host, Python runs in the pyenv virtualenv from `pyenv.mdc`. Inside a container, use the container's Python.

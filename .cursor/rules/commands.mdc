@@ -1,0 +1,19 @@
+---
+description: Commands that need an explicit yes before they run. Applies to every session, because these are commands rather than a file type.
+alwaysApply: true
+---
+
+# Commands that need permission
+
+Ask the user and wait for an explicit yes before running any of these:
+
+- `rm`, including `rm -r` and any recursive delete.
+- `manage.py migrate`, and any command that changes a database schema.
+- `DROP`, `TRUNCATE`, or any SQL that deletes tables or rows.
+- `git push --force` or `git push -f`.
+- `scripts/seed.sh`. It loops forever on a host without WP-CLI.
+- Starting the WordPress stack. It is not part of this repo.
+
+Never connect to a production service or a production database.
+
+`~/Code/ca-code-challenge` is read only by convention. Read it. Do not edit, delete, or commit there.

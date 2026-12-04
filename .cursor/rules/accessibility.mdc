@@ -1,0 +1,18 @@
+---
+description: Keyboard, focus, semantic HTML, and screen-reader text. Applies to templates, the React component, and Sass.
+globs: "**/*.{html,js,jsx,tsx,scss,sass}"
+alwaysApply: false
+---
+
+# Accessibility
+
+Applies to the Django templates and the React component alike.
+
+- Every control works with the keyboard alone. Use native elements: `button`, `a`, `input`, `select`, `fieldset`, `legend`. Do not put click handlers on a `div` or a `span`.
+- Focus is always visible. Aim focus styles at WCAG contrast. Never remove an outline without a replacement.
+- Use semantic HTML: landmarks (`header`, `nav`, `main`, `footer`), headings in order, lists for lists.
+- One `h1` per page.
+- Each page has a skip link to the main content.
+- Every form control has a label.
+- Stars show the real rating as text a screen reader reads, such as "3.92 out of 5". The star glyphs are hidden from assistive tech. Do not round the rating down to whole stars.
+- When content changes without a page load, move focus somewhere sensible or announce the change in a polite live region.

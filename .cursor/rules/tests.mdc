@@ -1,0 +1,16 @@
+---
+description: Tests that cannot pass for the wrong reason. Applies when a test file is open.
+globs: "**/test_*.py,**/*_test.py,**/tests.py,**/tests/**/*.py,**/*.{test,spec}.{js,jsx,ts,tsx}"
+alwaysApply: false
+---
+
+# Tests
+
+- A test name states the assertion: `test_patch_without_token_returns_401`, not `test_patch`.
+- Do not mock the unit under test. Mock only what sits across a boundary the test is not about.
+- The token signature test calls the real decode path. It must fail if signature checking is removed.
+- Use small custom fixtures. Do not load `db/dump.sql` or run `scripts/seed.sh` for tests. The seed data cannot prove sort, filter, or pagination: every brand has 12 reviews and one industry.
+- A sort tie means two brands with the same computed mean and the same review count. Means that only match after rounding to two decimals are not a tie.
+- Pagination tests set a page size below the fixture's row count.
+- A brand with no reviews is a valid fixture. It sorts last.
+- Sort and pagination tests are their own small tests. They are not part of the brand edit (`PATCH`) suite.
