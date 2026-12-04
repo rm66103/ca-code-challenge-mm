@@ -1,0 +1,30 @@
+services:
+  main_app:
+    build:
+      context: ./main_app
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SECRET_KEY: ${MAIN_SECRET_KEY}
+      DEBUG: ${MAIN_DEBUG:-0}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SQLITE_PATH: /data/db.sqlite3
+    volumes:
+      - main_app_data:/data
+
+  auth_service:
+    build:
+      context: ./auth_service
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      SECRET_KEY: ${AUTH_SECRET_KEY}
+      DEBUG: ${AUTH_DEBUG:-0}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      SQLITE_PATH: /data/db.sqlite3
+    volumes:
+      - auth_service_data:/data
+
+volumes:
+  main_app_data:
+  auth_service_data:

@@ -1,6 +1,6 @@
 # ConsumerAffairs reviews
 
-A Django app that replaces a small WordPress reviews site. The API uses Django REST Framework. Both Django apps use SQLite. A separate auth service and a shared Python package come later. Docker may run those services later. Until then, Python runs on your machine.
+A Django app that replaces a small WordPress reviews site. The API uses Django REST Framework. The main app and the auth service each use their own SQLite file. A shared Python package comes later.
 
 ## Setup
 
@@ -26,6 +26,19 @@ Turn it off when you are done:
 ```bash
 pyenv deactivate
 ```
+
+## Run
+
+Copy the environment file, then start both services:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The main app listens on <http://127.0.0.1:8000>. The auth service listens on <http://127.0.0.1:8001>.
+
+On the host, `manage.py` uses the virtualenv above and needs `SECRET_KEY` set in the environment. Inside a container, use the container's Python.
 
 ## Source files
 
