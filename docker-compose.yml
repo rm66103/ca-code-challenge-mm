@@ -15,11 +15,14 @@ services:
   auth_service:
     build:
       context: ./auth_service
+      secrets:
+        - github_token
     ports:
       - "127.0.0.1:8001:8000"
     environment:
       SECRET_KEY: ${AUTH_SECRET_KEY}
       DEBUG: ${AUTH_DEBUG:-0}
+      AUTH_PRIVATE_KEY: ${AUTH_PRIVATE_KEY}
       ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
     volumes:
@@ -28,3 +31,7 @@ services:
 volumes:
   main_app_data:
   auth_service_data:
+
+secrets:
+  github_token:
+    environment: GITHUB_TOKEN

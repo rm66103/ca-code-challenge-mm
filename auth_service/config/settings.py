@@ -37,7 +37,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'accounts',
 ]
+
+AUTH_USER_MODEL = 'accounts.User'
+
+# PEM private key that signs access tokens. Never Django's SECRET_KEY.
+AUTH_PRIVATE_KEY = os.environ["AUTH_PRIVATE_KEY"]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
