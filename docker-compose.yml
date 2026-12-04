@@ -22,6 +22,7 @@ services:
     environment:
       SECRET_KEY: ${AUTH_SECRET_KEY}
       DEBUG: ${AUTH_DEBUG:-0}
+      AUTH_PRIVATE_KEY: ${AUTH_PRIVATE_KEY}
       ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
     volumes:
