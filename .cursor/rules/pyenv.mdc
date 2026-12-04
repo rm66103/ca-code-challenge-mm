@@ -1,6 +1,7 @@
 ---
-description: Use the ca-takehome pyenv virtualenv for Python commands run on the host.
-alwaysApply: true
+description: Use the ca-takehome pyenv virtualenv for Python commands run on the host. Applies when a Python file is open.
+globs: "**/*.py"
+alwaysApply: false
 ---
 
 # Host Python

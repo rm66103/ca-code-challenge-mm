@@ -1,0 +1,24 @@
+---
+description: What lives where across this repo, the auth library repo, and the challenge repo. Applies to every session, including before those folders exist.
+alwaysApply: true
+---
+
+# Project structure
+
+## This repo
+
+- **Main app.** Django. Brands, reviews, and industries. Server-rendered pages, the brand list API, and the protected brand edit.
+- **Auth service.** A separate Django project with its own database. Users, passwords, roles, login, and token issue.
+- **Frontend.** The React `<BrandList />` component. The main app serves its built bundle at `/brand/`.
+- **Sass.** One SCSS tree. The Django templates and the React component both use its compiled CSS.
+- `CHALLENGE.md` is the assignment. `db/dump.sql` is the WordPress data. `reference/theme.css` is the WordPress theme's compiled CSS. `scripts/seed.sh` is reference only.
+
+## Elsewhere
+
+- **Auth library.** Its own Git repo. Token verification, claim reading, and the role check, plus the Django and DRF adapters. Installed into each service by git tag.
+- **Challenge repo.** `~/Code/ca-code-challenge`, beside this one in the workspace. Read the WordPress schema in `wp-content/mu-plugins/cpt.php` and `acf-fields.php`, and the theme templates in `wp-content/themes/consumer-reviews/`, from there. Do not copy them into this repo.
+
+## Decisions
+
+- The decision log is `Projects/CA-takehome/Generated Docs/decisioning.md` in the Notes workspace. Milestones are in `milestones.md` beside it.
+- Work one milestone at a time. Do not start the next milestone until the current one is reviewed.

@@ -1,0 +1,21 @@
+---
+description: SCSS structure, tokens, class names, breakpoints, and compiled output. Applies when a Sass file is open.
+globs: "**/*.{scss,sass}"
+alwaysApply: false
+---
+
+# CSS
+
+- One SCSS tree serves the Django templates and the React component. The component does not bring its own styling system.
+- Tokens have three layers:
+  1. Sass primitives (raw values).
+  2. Sass roles that reference the primitives.
+  3. CSS custom properties set from the roles.
+- Components use the custom properties.
+- Partials are split into `tokens/`, `base/`, `layout/`, `components/`, and `pages/`. `main.scss` loads them in that order with `@use`. Do not use `@import`.
+- Class names are flat. No BEM. Do not style through descendant selectors such as `.card .meta`. A class looks the same wherever it is used.
+- No inline styles in templates or components. Every style is a rule in the SCSS.
+- Breakpoints are named in the tokens: small, medium, large, extra-large. Components keep their own breakpoint behavior next to their rules and use those names. No raw media-query widths.
+- `reference/theme.css` is the WordPress source. Fix its flaws instead of reproducing them, and record each deliberate difference with a one-line reason in decision 6d1.
+- Compile with `dart-sass --watch` in development. Compile once on deploy.
+- Commit the SCSS. Do not commit the compiled CSS.
