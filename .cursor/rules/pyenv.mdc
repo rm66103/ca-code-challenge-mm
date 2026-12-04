@@ -1,0 +1,19 @@
+---
+description: Use the ca-takehome pyenv virtualenv for Python commands run on the host.
+alwaysApply: true
+---
+
+# Host Python
+
+Python on this machine is 3.15.2 in the pyenv virtualenv `ca-takehome`.
+
+When you run `python`, `pip`, `pytest`, or `manage.py` directly in the shell, select that virtualenv for the command:
+
+```bash
+PYENV_VERSION=ca-takehome python --version
+PYENV_VERSION=ca-takehome python -m pip install ...
+```
+
+In an interactive shell, `pyenv activate ca-takehome` before those commands and `pyenv deactivate` when you are finished with that shell.
+
+When the same command runs inside a Docker container, use the Python in the container. Do not use pyenv there.
