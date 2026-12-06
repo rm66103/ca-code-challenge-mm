@@ -31,7 +31,11 @@ alwaysApply: false
 ## Import
 
 - The WordPress import is a management command. Each service has its own import command, and a setup command runs both.
-- The import reads `db/dump.sql` with SQL through a throwaway MariaDB and writes through the ORM. Raw SQL against that MariaDB is expected there. Everywhere else, use the ORM.
+- The `wp_export` service reads `db/dump.sql` with SQL through a throwaway MariaDB and writes JSON to the `wp_export` volume. Raw SQL against that MariaDB is expected there. Everywhere else, use the ORM.
+- Each service's import command reads that JSON and writes through the ORM. It never connects to MariaDB.
+- Imported rows keep their WordPress ids. A row whose id already exists is skipped and left unchanged.
+- An import runs in one transaction. A row that fails validation stops it, and nothing is written.
+- Never export or copy a WordPress password hash. Imported users get an unusable password, and `changepassword` sets a real one.
 
 ## Static files
 

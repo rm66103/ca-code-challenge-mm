@@ -60,12 +60,32 @@ The main app listens on <http://127.0.0.1:8000>. The auth service listens on <ht
 
 On the host, `manage.py` uses the virtualenv above and needs `SECRET_KEY` set in the environment. Inside a container, use the container's Python.
 
-## Get a token
+## Import WordPress users
 
-Create a brand editor by hand:
+Export the WordPress data, then import the users:
 
 ```bash
-docker compose exec auth_service python manage.py shell -c "from accounts.models import User; User.objects.create_user(id=1, username='admin', password='choose-a-password', role='brand-editor')"
+docker compose --profile import run --rm wp_export
+docker compose --profile import down wp_source
+docker compose exec auth_service python manage.py import_wordpress_users
+```
+
+The first command loads `db/dump.sql` into a throwaway MariaDB that has no host port. It writes `users.json` to the `wp_export` volume, and no password hashes are exported. The second command removes the MariaDB. The third command creates the 9 WordPress users and keeps their WordPress ids. The WordPress administrator (id 1, `admin`) becomes a brand editor. The 8 subscribers become review writers.
+
+The import prints `created N, skipped M`. A user whose id already exists is skipped and keeps its role and password, so running the import again creates no users. If any row is invalid, for example an unknown WordPress role, the import stops and writes nothing.
+
+Imported users cannot log in until they have a password. To set one:
+
+```bash
+docker compose exec auth_service python manage.py changepassword sarah_k
+```
+
+## Get a token
+
+Set a password for the brand editor:
+
+```bash
+docker compose exec auth_service python manage.py changepassword admin
 ```
 
 Log in. The response has a five-minute `access` token and a one-day `refresh` token:
@@ -73,7 +93,7 @@ Log in. The response has a five-minute `access` token and a one-day `refresh` to
 ```bash
 curl -s -X POST http://127.0.0.1:8001/api/v1/token/ \
   -H 'Content-Type: application/json' \
-  -d '{"username": "admin", "password": "choose-a-password"}'
+  -d '{"username": "admin", "password": "<password>"}'
 ```
 
 Get a new access token, then log out to revoke the refresh token:
