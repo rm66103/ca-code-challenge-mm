@@ -1,11 +1,16 @@
 import hashlib
+import json
+import tempfile
 from datetime import timedelta
+from io import StringIO
+from pathlib import Path
 
 import jwt
 from ca_auth.tokens import BRAND_EDITOR, REVIEW_WRITER, read_claims, verify_token
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from django.test import override_settings
+from django.core.management import CommandError, call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -135,3 +140,100 @@ class TokenEndpointTests(APITestCase):
 
         self.assertNotEqual(stored.token_hash, refresh_token)
         self.assertEqual(stored.token_hash, hashlib.sha256(refresh_token.encode()).hexdigest())
+
+
+def wordpress_user(id, username, wp_roles):
+    return {
+        "id": id,
+        "username": username,
+        "email": f"{username}@example.com",
+        "registered": "2026-05-19T20:28:55",
+        "wp_roles": wp_roles,
+    }
+
+
+class ImportWordPressUsersTests(TestCase):
+    def setUp(self):
+        export_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(export_dir.cleanup)
+        self.users_json = Path(export_dir.name) / "users.json"
+        self.enterContext(override_settings(WP_EXPORT_DIR=export_dir.name))
+        self.write_export(
+            [
+                wordpress_user(1, "admin", ["administrator"]),
+                wordpress_user(2, "sarah_k", ["subscriber"]),
+                wordpress_user(3, "mike_t", ["subscriber"]),
+            ]
+        )
+
+    def write_export(self, rows):
+        self.users_json.write_text(json.dumps(rows))
+
+    def run_import(self):
+        output = StringIO()
+        call_command("import_wordpress_users", stdout=output)
+        return output.getvalue().strip()
+
+    def test_import_creates_users_with_their_wordpress_ids(self):
+        output = self.run_import()
+
+        self.assertEqual(output, "created 3, skipped 0")
+        self.assertEqual(
+            list(User.objects.order_by("id").values_list("id", "username")),
+            [(1, "admin"), (2, "sarah_k"), (3, "mike_t")],
+        )
+
+    def test_administrator_becomes_brand_editor_and_subscriber_becomes_review_writer(self):
+        self.run_import()
+
+        self.assertEqual(User.objects.get(id=1).role, Role.BRAND_EDITOR)
+        self.assertEqual(User.objects.get(id=2).role, Role.REVIEW_WRITER)
+
+    def test_imported_users_cannot_log_in_until_a_password_is_set(self):
+        self.run_import()
+        sarah = User.objects.get(username="sarah_k")
+
+        self.assertFalse(sarah.has_usable_password())
+
+        sarah.set_password(PASSWORD)
+        sarah.save()
+        self.assertTrue(self.client.login(username="sarah_k", password=PASSWORD))
+
+    def test_second_run_creates_no_users(self):
+        self.run_import()
+
+        output = self.run_import()
+
+        self.assertEqual(output, "created 0, skipped 3")
+        self.assertEqual(User.objects.count(), 3)
+
+    def test_existing_user_keeps_role_and_password(self):
+        User.objects.create_user(id=1, username="admin", password=PASSWORD, role=Role.REVIEW_WRITER)
+
+        output = self.run_import()
+
+        admin = User.objects.get(id=1)
+        self.assertEqual(output, "created 2, skipped 1")
+        self.assertEqual(admin.role, Role.REVIEW_WRITER)
+        self.assertTrue(admin.check_password(PASSWORD))
+
+    def test_unknown_wordpress_role_stops_import_and_writes_nothing(self):
+        self.write_export(
+            [
+                wordpress_user(1, "admin", ["administrator"]),
+                wordpress_user(2, "sarah_k", ["contributor"]),
+            ]
+        )
+
+        with self.assertRaisesMessage(CommandError, "contributor"):
+            self.run_import()
+
+        self.assertEqual(User.objects.count(), 0)
+
+    def test_username_taken_by_another_id_stops_import_and_writes_nothing(self):
+        User.objects.create_user(id=50, username="sarah_k", password=PASSWORD)
+
+        with self.assertRaisesMessage(CommandError, "sarah_k"):
+            self.run_import()
+
+        self.assertEqual(list(User.objects.values_list("id", flat=True)), [50])
