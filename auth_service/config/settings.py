@@ -46,6 +46,9 @@ AUTH_USER_MODEL = 'accounts.User'
 # PEM private key that signs access tokens. Never Django's SECRET_KEY.
 AUTH_PRIVATE_KEY = os.environ["AUTH_PRIVATE_KEY"]
 
+# Where wp_export writes users.json for import_wordpress_users.
+WP_EXPORT_DIR = os.environ.get("WP_EXPORT_DIR", "/wp_export")
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

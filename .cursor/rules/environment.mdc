@@ -19,4 +19,6 @@ git+https://github.com/<owner>/<auth-lib>.git@v1.2.3
 - Each service pins its own tag. Upgrading one service does not upgrade the other.
 - WordPress is not in the compose file. Do not start the WordPress stack, and do not add it as a service or a profile.
 - The import loads `db/dump.sql` into a throwaway MariaDB and reads from it. That MariaDB is not the WordPress stack.
+- The `import` profile has two services. `wp_source` is the MariaDB: it keeps its data in memory and has no host port. `wp_export` reads from it and writes JSON to the `wp_export` volume. `docker compose up` starts neither.
+- Each service mounts the `wp_export` volume read-only at `/wp_export`. After an export, remove the MariaDB with `docker compose --profile import down wp_source`.
 - On the host, Python runs in the pyenv virtualenv from `pyenv.mdc`. Inside a container, use the container's Python.

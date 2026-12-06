@@ -25,12 +25,47 @@ services:
       AUTH_PRIVATE_KEY: ${AUTH_PRIVATE_KEY}
       ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
+      WP_EXPORT_DIR: /wp_export
     volumes:
       - auth_service_data:/data
+      - wp_export:/wp_export:ro
+
+  # Import only. Loads db/dump.sql into memory. Not the WordPress stack, and no host port.
+  wp_source:
+    image: mariadb:11.8
+    profiles: ["import"]
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: wp
+      MARIADB_USER: ${WP_SOURCE_USER:-wp_reader}
+      MARIADB_PASSWORD: ${WP_SOURCE_PASSWORD:-wp_reader}
+    volumes:
+      - ./db/dump.sql:/docker-entrypoint-initdb.d/01-dump.sql:ro
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  wp_export:
+    build:
+      context: ./wp_export
+    profiles: ["import"]
+    depends_on:
+      wp_source:
+        condition: service_healthy
+    environment:
+      WP_SOURCE_USER: ${WP_SOURCE_USER:-wp_reader}
+      WP_SOURCE_PASSWORD: ${WP_SOURCE_PASSWORD:-wp_reader}
+    volumes:
+      - wp_export:/export
 
 volumes:
   main_app_data:
   auth_service_data:
+  wp_export:
 
 secrets:
   github_token:
