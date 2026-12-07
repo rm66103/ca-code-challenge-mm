@@ -63,19 +63,38 @@ The main app listens on <http://127.0.0.1:8000>. The auth service listens on <ht
 
 On the host, `manage.py` uses the virtualenv above and needs `SECRET_KEY` set in the environment. Inside a container, use the container's Python.
 
-## Import WordPress users
+## Import WordPress data
 
-Export the WordPress data, then import the users:
+With both databases migrated, run the whole import:
+
+```bash
+scripts/import.sh
+```
+
+It needs Docker and a POSIX shell. On Windows, run it from Git Bash or WSL. It runs these four commands in order, and each one can also be run by itself:
 
 ```bash
 docker compose --profile import run --rm wp_export
 docker compose --profile import down wp_source
-docker compose exec auth_service python manage.py import_wordpress_users
+docker compose run --rm auth_service python manage.py import_wordpress_users
+docker compose run --rm main_app python manage.py import_wordpress_content
 ```
 
-The first command loads `db/dump.sql` into a throwaway MariaDB that has no host port. It writes `users.json` to the `wp_export` volume, and no password hashes are exported. The second command removes the MariaDB. The third command creates the 9 WordPress users and keeps their WordPress ids. The WordPress administrator (id 1, `admin`) becomes a brand editor. The 8 subscribers become review writers.
+The export loads `db/dump.sql` into a throwaway MariaDB that has no host port. It writes `users.json` and `content.json` to the `wp_export` volume. No password hashes are exported. The second command removes the MariaDB. To run only the user import or only the content import, run the export and the second command first.
 
-The import prints `created N, skipped M`. A user whose id already exists is skipped and keeps its role and password, so running the import again creates no users. If any row is invalid, for example an unknown WordPress role, the import stops and writes nothing.
+Every imported row keeps its WordPress id. Running the import again creates nothing, and it never changes a row that already exists, including a brand's short description that an editor has set.
+
+The user import creates the 9 WordPress users. The WordPress administrator (id 1, `admin`) becomes a brand editor, and the 8 subscribers become review writers. It prints `created N, skipped M`. If any user row is invalid, for example because it has an unknown WordPress role, the user import stops and writes nothing.
+
+The content import creates the 5 industries, 5 brands, and 60 reviews. Brand and review bodies become plain text, with a blank line between paragraphs. It prints one line per type:
+
+```text
+industries: created 5, skipped 0, invalid 0
+brands: created 5, skipped 0, invalid 0
+reviews: created 60, skipped 0, invalid 0
+```
+
+`skipped` means the id already exists. `invalid` means the row failed validation, for example a rating outside 1 to 5. The content import writes an invalid row's reason to stderr, skips the row, and keeps going. Reviews of a skipped brand are skipped too.
 
 Imported users cannot log in until they have a password. To set one:
 
