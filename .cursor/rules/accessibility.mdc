@@ -14,5 +14,5 @@ Applies to the Django templates and the React component alike.
 - One `h1` per page.
 - Each page has a skip link to the main content.
 - Every form control has a label.
-- Stars show the real rating as text a screen reader reads, such as "3.92 out of 5". The star glyphs are hidden from assistive tech. Do not round the rating down to whole stars.
+- Star glyphs round to the nearest half star and are hidden from assistive tech. The exact rating is visible text and screen-reader text, such as "Rated 3.92 out of 5". Never floor the rating.
 - When content changes without a page load, move focus somewhere sensible or announce the change in a polite live region.

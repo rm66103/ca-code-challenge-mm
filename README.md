@@ -102,6 +102,20 @@ Imported users cannot log in until they have a password. To set one:
 docker compose exec auth_service python manage.py changepassword sarah_k
 ```
 
+## Pages
+
+After the import, the main app serves these pages at WordPress's URLs:
+
+| URL | Page |
+| --- | --- |
+| `/` | Homepage: a hero and the 6 newest reviews |
+| `/brand/<slug>/` | A brand, its average rating, and all its reviews, newest first |
+| `/review/<slug>/` | One review |
+| `/review/` and `/review/page/<n>/` | Every review, newest first, 10 per page |
+| `/about/`, `/contact/` | Static pages copied from WordPress |
+
+The brand's average rating and review count are computed from its reviews. They are never stored. The pages have class names but no stylesheet until the Sass is added, so they render unstyled. `/brand/` returns 404 until the React brand list is mounted there.
+
 ## Get a token
 
 Set a password for the brand editor:
