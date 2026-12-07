@@ -25,6 +25,7 @@ alwaysApply: false
 - `request.user` in the main app is an in-memory principal built from verified token claims. It is never saved.
 - Role checks read the token's roles claim. Do not use Django's `auth_permission` tables for them.
 - Do not add `django.contrib.admin` to the main app.
+- The main app does not install `django.contrib.auth`, `django.contrib.sessions`, or `django.contrib.messages`, so its database has no user, permission, or session tables. DRF's `UNAUTHENTICATED_USER` is `None` there.
 - Token verification and the permission check come from the shared auth library. Do not reimplement them in a service.
 - The auth service owns users, passwords, and roles.
 

@@ -53,8 +53,11 @@ Delete the empty `AUTH_PRIVATE_KEY=` and `AUTH_PUBLIC_KEY=` lines that came from
 
 ```bash
 docker compose up --build
+docker compose exec main_app python manage.py migrate
 docker compose exec auth_service python manage.py migrate
 ```
+
+The main app's database holds brands, reviews, and industries. It has no user, permission, or session tables.
 
 The main app listens on <http://127.0.0.1:8000>. The auth service listens on <http://127.0.0.1:8001>.
 
@@ -111,6 +114,12 @@ Run the auth service tests:
 
 ```bash
 docker compose run --rm auth_service python manage.py test accounts
+```
+
+Run the main app tests:
+
+```bash
+docker compose run --rm main_app python manage.py test brands
 ```
 
 ## Source files
