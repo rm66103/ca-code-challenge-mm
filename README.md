@@ -197,7 +197,7 @@ curl -s -X PATCH http://127.0.0.1:8000/api/v1/brands/primepath-bank/ \
 | `400` | The text is longer than 300 characters. |
 | `401` | No token, or the token is expired, malformed, or not signed by the auth service. |
 | `403` | The token is valid but has no brand-editor role, for example a review writer's. |
-| `405` | Any method other than `GET` or `PATCH`. |
+| `405` | A brand editor sends any method other than `GET` or `PATCH`. The token and role are checked first, so anyone else gets `401` or `403`. |
 
 Send `""` to clear the text. The card then shows the first 22 words of the brand body again. Running the import again does not overwrite an edit.
 
