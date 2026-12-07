@@ -22,6 +22,43 @@ USERS_QUERY = """
     ORDER BY u.ID
 """
 
+INDUSTRIES_QUERY = """
+    SELECT t.term_id, t.name, t.slug
+    FROM wp_terms t
+    JOIN wp_term_taxonomy tt ON tt.term_id = t.term_id
+    WHERE tt.taxonomy = 'industry'
+    ORDER BY t.term_id
+"""
+
+# Filtering on post type leaves out Hello world, Sample Page, Privacy Policy, and the static pages.
+POSTS_QUERY = """
+    SELECT ID, post_type, post_title, post_name, post_content, post_author, post_date_gmt
+    FROM wp_posts
+    WHERE post_type IN ('brand', 'review') AND post_status = 'publish'
+    ORDER BY ID
+"""
+
+# Only the ACF values. The `_` pointer rows, Yoast, and the stored average_rating are not read.
+CONTENT_META_KEYS = (
+    "website_url",
+    "founded_year",
+    "headquarters",
+    "rating",
+    "reviewer_name",
+    "reviewer_location",
+    "brand",
+)
+META_QUERY = "SELECT post_id, meta_key, meta_value FROM wp_postmeta WHERE meta_key IN %s"
+
+# A relationship points at a term_taxonomy row, not at the term itself.
+BRAND_INDUSTRIES_QUERY = """
+    SELECT tr.object_id, tt.term_id
+    FROM wp_term_relationships tr
+    JOIN wp_term_taxonomy tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+    WHERE tt.taxonomy = 'industry'
+    ORDER BY tr.object_id, tt.term_id
+"""
+
 # wp_capabilities is PHP-serialized, for example a:1:{s:13:"administrator";b:1;}
 GRANTED_ROLE = re.compile(r's:\d+:"([^"]+)";b:1;')
 
@@ -66,6 +103,59 @@ def export_users(connection):
     ]
 
 
+def export_content(connection):
+    with connection.cursor() as cursor:
+        cursor.execute(INDUSTRIES_QUERY)
+        industries = cursor.fetchall()
+        cursor.execute(POSTS_QUERY)
+        posts = cursor.fetchall()
+        cursor.execute(META_QUERY, (CONTENT_META_KEYS,))
+        meta_rows = cursor.fetchall()
+        cursor.execute(BRAND_INDUSTRIES_QUERY)
+        brand_industries = cursor.fetchall()
+
+    meta = {}
+    for row in meta_rows:
+        meta.setdefault(row["post_id"], {})[row["meta_key"]] = row["meta_value"]
+
+    industry_ids = {}
+    for row in brand_industries:
+        industry_ids.setdefault(row["object_id"], []).append(row["term_id"])
+
+    brands = [
+        {
+            "id": post["ID"],
+            "title": post["post_title"],
+            "slug": post["post_name"],
+            "content": post["post_content"],
+            "meta": meta.get(post["ID"], {}),
+            "industry_ids": industry_ids.get(post["ID"], []),
+        }
+        for post in posts
+        if post["post_type"] == "brand"
+    ]
+    reviews = [
+        {
+            "id": post["ID"],
+            "title": post["post_title"],
+            "slug": post["post_name"],
+            "content": post["post_content"],
+            "author_id": post["post_author"],
+            "date_gmt": post["post_date_gmt"].isoformat(),
+            "meta": meta.get(post["ID"], {}),
+        }
+        for post in posts
+        if post["post_type"] == "review"
+    ]
+    return {
+        "industries": [
+            {"id": row["term_id"], "name": row["name"], "slug": row["slug"]} for row in industries
+        ],
+        "brands": brands,
+        "reviews": reviews,
+    }
+
+
 def write_json(name, data):
     path = EXPORT_DIR / name
     temporary = path.with_suffix(".tmp")
@@ -78,10 +168,14 @@ def main():
     connection = connect()
     try:
         users = export_users(connection)
+        content = export_content(connection)
     finally:
         connection.close()
     path = write_json("users.json", users)
     print(f"Wrote {len(users)} users to {path}")
+    path = write_json("content.json", content)
+    counts = ", ".join(f"{len(rows)} {name}" for name, rows in content.items())
+    print(f"Wrote {counts} to {path}")
 
 
 if __name__ == "__main__":

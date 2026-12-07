@@ -72,6 +72,9 @@ DATABASES = {
     }
 }
 
+# Where wp_export writes content.json for import_wordpress_content.
+WP_EXPORT_DIR = os.environ.get("WP_EXPORT_DIR", "/wp_export")
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/

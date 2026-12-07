@@ -9,8 +9,10 @@ services:
       DEBUG: ${MAIN_DEBUG:-0}
       ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
+      WP_EXPORT_DIR: /wp_export
     volumes:
       - main_app_data:/data
+      - wp_export:/wp_export:ro
 
   auth_service:
     build:
