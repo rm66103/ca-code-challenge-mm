@@ -116,6 +116,39 @@ After the import, the main app serves these pages at WordPress's URLs:
 
 The brand's average rating and review count are computed from its reviews. They are never stored. The pages have class names but no stylesheet until the Sass is added, so they render unstyled. `/brand/` returns 404 until the React brand list is mounted there.
 
+## API
+
+The brand list and the industry list are public. No token is needed.
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/v1/brands/` | Brand cards, paginated |
+| `GET /api/brands/` | The same list. `/api/v1/` is the versioned route. This URL is the one the spec names. |
+| `GET /api/v1/industries/` | Every industry as `{ "slug", "name" }`, not paginated |
+
+Query parameters for the brand list:
+
+- `?industry=insurance` filters by industry slug. Repeat it to match any of several: `?industry=insurance&industry=finance`.
+- `?ordering=` takes `-average_rating` (the default), `average_rating`, `-review_count`, or `review_count`. Ties fall back to review count or average, then brand id, so pages never repeat or skip a brand. Brands with no reviews sort last. An unknown value uses the default.
+- `?page=` picks the page. `?page_size=` sets its size: 20 by default, 100 at most.
+
+```bash
+curl -s 'http://127.0.0.1:8000/api/v1/brands/?industry=insurance&ordering=-review_count&page_size=5'
+```
+
+The response has `count`, `next`, `previous`, and `results`. Each card has:
+
+| Field | Value |
+| --- | --- |
+| `name`, `slug` | strings |
+| `industry` | a list of `{ "slug", "name" }` |
+| `average_rating` | a number with two decimal places, computed from the reviews, or `null` with no reviews |
+| `review_count` | an integer, `0` with no reviews |
+| `short_description` | the editor's text, or the first 22 words of the brand body when it is blank |
+| `top_review` | `{ "snippet", "rating", "reviewer_name", "slug" }`, or `null` with no reviews |
+
+The top review is the brand's highest-rated review. A tie goes to the newest review, by the date it was written, then to the highest review id. Its `snippet` is the first 24 words of the review.
+
 ## Get a token
 
 Set a password for the brand editor:
