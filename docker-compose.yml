@@ -2,11 +2,15 @@ services:
   main_app:
     build:
       context: ./main_app
+      secrets:
+        - github_token
     ports:
       - "127.0.0.1:8000:8000"
     environment:
       SECRET_KEY: ${MAIN_SECRET_KEY}
       DEBUG: ${MAIN_DEBUG:-0}
+      # The public key only. The private key stays in the auth service.
+      CA_AUTH_PUBLIC_KEY: ${AUTH_PUBLIC_KEY}
       ALLOWED_HOSTS: localhost,127.0.0.1
       SQLITE_PATH: /data/db.sqlite3
       WP_EXPORT_DIR: /wp_export
