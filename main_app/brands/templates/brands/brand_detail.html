@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load stars %}
+
+{% block title %}{{ brand.name }} – {% endblock %}
+
+{% block content %}
+<section class="brand-hero">
+  <div class="container">
+    {% if brand.industries.all %}
+      <div>
+        {% for industry in brand.industries.all %}
+          <span class="badge">{{ industry.name }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <h1>{{ brand.name }}</h1>
+    <div>{% stars brand.average_rating %} <span class="meta review-count">({{ brand.review_count }} review{{ brand.review_count|pluralize }})</span></div>
+    <div class="brand-meta">
+      {% if brand.headquarters %}<div><strong>HQ:</strong> {{ brand.headquarters }}</div>{% endif %}
+      {% if brand.founded_year %}<div><strong>Founded:</strong> {{ brand.founded_year }}</div>{% endif %}
+      {% if brand.website_url %}<div><strong>Website:</strong> <a href="{{ brand.website_url }}" rel="nofollow noopener">{{ brand.website_host }}</a></div>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="brand-body">
+  <div class="container">
+    <div class="content">
+      {{ brand.body|linebreaks }}
+    </div>
+  </div>
+</section>
+
+<section class="reviews-section">
+  <div class="container">
+    <h2>Customer Reviews</h2>
+    {% for review in reviews %}
+      {% include "brands/partials/review_item.html" %}
+    {% empty %}
+      <p class="meta">No reviews yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

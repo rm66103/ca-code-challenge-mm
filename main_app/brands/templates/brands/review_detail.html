@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load stars %}
+
+{% block title %}{{ review.title }} – {% endblock %}
+
+{% block content %}
+<section class="review-hero">
+  <div class="container">
+    <div class="brand-link"><a href="{% url 'brand-detail' review.brand.slug %}">&larr; {{ review.brand.name }}</a></div>
+    <h1>{{ review.title }}</h1>
+    <div>{% stars review.rating %}</div>
+    <div class="review-byline review-hero-byline">
+      {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}
+      &middot; {{ review.created_at|date:"F j, Y" }}
+    </div>
+  </div>
+</section>
+
+<section class="brand-body">
+  <div class="container">
+    <div class="content">
+      {{ review.body|linebreaks }}
+    </div>
+  </div>
+</section>
+{% endblock %}

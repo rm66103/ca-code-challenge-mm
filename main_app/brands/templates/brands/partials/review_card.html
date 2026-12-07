@@ -1,0 +1,8 @@
+{% load stars %}
+<article class="card">
+  <div class="meta"><a href="{% url 'brand-detail' review.brand.slug %}">{{ review.brand.name }}</a></div>
+  <h3><a href="{% url 'review-detail' review.slug %}">{{ review.title }}</a></h3>
+  <div>{% stars review.rating %}</div>
+  <p class="excerpt">{{ review.body|truncatewords:24 }}</p>
+  <p class="meta">&mdash; {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}</p>
+</article>
