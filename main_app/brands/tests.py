@@ -39,6 +39,28 @@ class ReviewModelTests(TestCase):
         review.full_clean()
 
 
+class BrandCardStatsTests(TestCase):
+    def test_with_card_stats_returns_mean_and_count(self):
+        brand = Brand.objects.create(name="Acme Insurance Co.", slug="acme-insurance", body="Acme.")
+        for number, rating in enumerate((5, 4, 4)):
+            Review.objects.create(
+                brand=brand, title="A review", slug=f"review-{number}", body="Good.", rating=rating, auth_user_id=2
+            )
+
+        brand = Brand.objects.with_card_stats().get(id=brand.id)
+
+        self.assertAlmostEqual(brand.average_rating, 13 / 3)
+        self.assertEqual(brand.review_count, 3)
+
+    def test_brand_without_reviews_has_no_average_and_zero_count(self):
+        Brand.objects.create(name="Acme Insurance Co.", slug="acme-insurance", body="Acme.")
+
+        brand = Brand.objects.with_card_stats().get()
+
+        self.assertIsNone(brand.average_rating)
+        self.assertEqual(brand.review_count, 0)
+
+
 def wordpress_brand(id, slug, industry_ids):
     return {
         "id": id,

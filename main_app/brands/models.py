@@ -1,5 +1,8 @@
+from urllib.parse import urlsplit
+
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Avg, Count
 from django.utils import timezone
 
 
@@ -14,6 +17,15 @@ class Industry(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class BrandQuerySet(models.QuerySet):
+    def with_card_stats(self):
+        """Each brand's average rating and review count, computed in this query.
+
+        A brand with no reviews gets an `average_rating` of None and a `review_count` of 0.
+        """
+        return self.annotate(average_rating=Avg("reviews__rating"), review_count=Count("reviews"))
 
 
 class Brand(models.Model):
@@ -31,8 +43,14 @@ class Brand(models.Model):
     founded_year = models.PositiveSmallIntegerField(null=True, blank=True)
     headquarters = models.CharField(max_length=200, blank=True)
 
+    objects = BrandQuerySet.as_manager()
+
     def __str__(self):
         return self.name
+
+    @property
+    def website_host(self):
+        return urlsplit(self.website_url).hostname or ""
 
 
 class Review(models.Model):
