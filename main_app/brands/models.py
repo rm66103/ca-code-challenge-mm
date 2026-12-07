@@ -2,7 +2,8 @@ from urllib.parse import urlsplit
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, OuterRef, Subquery
+from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 
@@ -21,11 +22,22 @@ class Industry(models.Model):
 
 class BrandQuerySet(models.QuerySet):
     def with_card_stats(self):
-        """Each brand's average rating and review count, computed in this query.
+        """Each brand's average rating, review count, and top review, computed in this query.
 
-        A brand with no reviews gets an `average_rating` of None and a `review_count` of 0.
+        The top review is the highest rating, then the newest, then the highest id. It is a dict
+        with `body`, `rating`, `reviewer_name`, and `slug`. A brand with no reviews gets an
+        `average_rating` of None, a `review_count` of 0, and a `top_review` of None.
         """
-        return self.annotate(average_rating=Avg("reviews__rating"), review_count=Count("reviews"))
+        top_review = (
+            Review.objects.filter(brand=OuterRef("pk"))
+            .order_by("-rating", "-created_at", "-id")
+            .values(data=JSONObject(body="body", rating="rating", reviewer_name="reviewer_name", slug="slug"))[:1]
+        )
+        return self.annotate(
+            average_rating=Avg("reviews__rating"),
+            review_count=Count("reviews"),
+            top_review=Subquery(top_review),
+        )
 
 
 class Brand(models.Model):
