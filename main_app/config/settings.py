@@ -34,6 +34,7 @@ ALLOWED_HOSTS = [
 INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.staticfiles',
+    'rest_framework',
     'brands',
 ]
 
@@ -70,6 +71,13 @@ DATABASES = {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.environ.get("SQLITE_PATH", str(BASE_DIR / "db.sqlite3")),
     }
+}
+
+# No django.contrib.auth here, so DRF's default AnonymousUser and session auth cannot load (7i, 7j).
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "UNAUTHENTICATED_USER": None,
 }
 
 # Where wp_export writes content.json for import_wordpress_content.
