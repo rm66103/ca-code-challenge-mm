@@ -1,9 +1,12 @@
+from ca_auth.drf import IsBrandEditor, TokenAuthentication
 from django.db.models import F
-from rest_framework.generics import ListAPIView
+from rest_framework.generics import ListAPIView, RetrieveUpdateAPIView
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import SAFE_METHODS, AllowAny
+from rest_framework.response import Response
 
 from .models import Brand, Industry
-from .serializers import BrandCardSerializer, IndustrySerializer
+from .serializers import BrandCardSerializer, BrandShortDescriptionSerializer, IndustrySerializer
 
 # Every ordering ends with id so pages never repeat or skip a brand (4c).
 # Unrated brands sort last in both directions, whatever the database's default for nulls.
@@ -38,6 +41,30 @@ class BrandListView(ListAPIView):
 
         ordering = self.request.query_params.get("ordering")
         return brands.order_by(*BRAND_ORDERINGS.get(ordering, BRAND_ORDERINGS[DEFAULT_BRAND_ORDERING]))
+
+
+class BrandDetailView(RetrieveUpdateAPIView):
+    """One brand card. Anyone can read it. Only a brand editor can PATCH its short description (7c)."""
+
+    queryset = Brand.objects.with_card_stats().prefetch_related("industries")
+    lookup_field = "slug"
+    authentication_classes = [TokenAuthentication]
+    http_method_names = ["get", "patch", "head", "options"]
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [AllowAny()]
+        return [IsBrandEditor()]
+
+    def get_serializer_class(self):
+        if self.request.method in SAFE_METHODS:
+            return BrandCardSerializer
+        return BrandShortDescriptionSerializer
+
+    def update(self, request, *args, **kwargs):
+        super().update(request, *args, **kwargs)
+        # Re-read so the response is the card with the edit and fresh stats, not just the one field.
+        return Response(BrandCardSerializer(self.get_object()).data)
 
 
 class IndustryListView(ListAPIView):

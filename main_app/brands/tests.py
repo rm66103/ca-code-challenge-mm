@@ -1,9 +1,12 @@
 import json
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from io import StringIO
 from pathlib import Path
 
+import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
@@ -209,6 +212,104 @@ class BrandListApiTests(TestCase):
             response.json(),
             [{"slug": "finance", "name": "Finance"}, {"slug": "retail", "name": "Retail"}],
         )
+
+
+def generate_rsa_key():
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def public_pem(private_key):
+    return private_key.public_key().public_bytes(Encoding.PEM, PublicFormat.SubjectPublicKeyInfo).decode()
+
+
+class BrandEditApiTests(TestCase):
+    url = "/api/v1/brands/acme/"
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.signing_key = generate_rsa_key()
+        cls.enterClassContext(override_settings(CA_AUTH_PUBLIC_KEY=public_pem(cls.signing_key)))
+
+    def setUp(self):
+        self.brand = Brand.objects.create(name="Acme", slug="acme", body=words(30), short_description="Old text.")
+        Review.objects.create(
+            brand=self.brand, title="A review", slug="good", body="Good.", rating=4, auth_user_id=2
+        )
+
+    def token(self, roles, key=None, expires_in=timedelta(minutes=15)):
+        claims = {
+            "sub": "1",
+            "roles": roles,
+            "schema_version": 1,
+            "exp": datetime.now(UTC) + expires_in,
+        }
+        return jwt.encode(claims, key or self.signing_key, algorithm="RS256")
+
+    def patch(self, data, token=None, url=None):
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        return self.client.patch(url or self.url, data, content_type="application/json", headers=headers)
+
+    def test_brand_editor_can_patch_short_description(self):
+        response = self.patch({"short_description": "New text."}, self.token(["brand-editor"]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["short_description"], "New text.")
+        self.assertEqual(response.json()["average_rating"], 4.0)
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.short_description, "New text.")
+
+    def test_review_writer_patch_returns_403(self):
+        response = self.patch({"short_description": "New text."}, self.token(["review-writer"]))
+
+        self.assertEqual(response.status_code, 403)
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.short_description, "Old text.")
+
+    def test_patch_without_token_returns_401(self):
+        response = self.patch({"short_description": "New text."})
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.headers["WWW-Authenticate"], "Bearer")
+
+    def test_patch_with_invalid_token_returns_401(self):
+        tokens = {
+            "signed by another key": self.token(["brand-editor"], key=generate_rsa_key()),
+            "expired": self.token(["brand-editor"], expires_in=timedelta(minutes=-1)),
+            "garbage": "not-a-token",
+        }
+        for case, token in tokens.items():
+            with self.subTest(case):
+                response = self.patch({"short_description": "New text."}, token)
+
+                self.assertEqual(response.status_code, 401)
+
+        self.brand.refresh_from_db()
+        self.assertEqual(self.brand.short_description, "Old text.")
+
+    def test_get_brand_without_token_succeeds(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["slug"], "acme")
+
+    def test_short_description_over_300_characters_returns_400(self):
+        response = self.patch({"short_description": "x" * 301}, self.token(["brand-editor"]))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("short_description", response.json())
+
+    def test_blank_short_description_falls_back_to_the_body(self):
+        response = self.patch({"short_description": ""}, self.token(["brand-editor"]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["short_description"], words(22) + "…")
+
+    def test_unversioned_brand_url_serves_the_same_view(self):
+        response = self.patch({"short_description": "New text."}, self.token(["brand-editor"]), url="/api/brands/acme/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/brands/acme/").json(), self.client.get(self.url).json())
 
 
 def wordpress_brand(id, slug, industry_ids):
