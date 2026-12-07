@@ -61,6 +61,156 @@ class BrandCardStatsTests(TestCase):
         self.assertEqual(brand.review_count, 0)
 
 
+def words(count, prefix="word"):
+    return " ".join(f"{prefix}{number}" for number in range(count))
+
+
+class BrandListApiTests(TestCase):
+    url = "/api/v1/brands/"
+
+    def make_brand(self, slug, ratings=(), industries=(), id=None):
+        brand = Brand.objects.create(id=id, name=slug.title(), slug=slug, body=words(30))
+        brand.industries.set(industries)
+        for number, rating in enumerate(ratings):
+            self.make_review(brand, f"{slug}-review-{number}", rating)
+        return brand
+
+    def make_review(self, brand, slug, rating, created_at=None, **fields):
+        return Review.objects.create(
+            brand=brand,
+            title="A review",
+            slug=slug,
+            body=fields.pop("body", "Good."),
+            rating=rating,
+            auth_user_id=2,
+            created_at=created_at or datetime(2026, 5, 19, 20, 29, tzinfo=UTC),
+            **fields,
+        )
+
+    def slugs(self, query=""):
+        return [card["slug"] for card in self.client.get(self.url + query).json()["results"]]
+
+    def test_brand_card_matches_the_contract(self):
+        insurance = Industry.objects.create(name="Insurance", slug="insurance")
+        brand = self.make_brand("acme", industries=[insurance])
+        self.make_review(brand, "top", 5, body=words(30, "great"), reviewer_name="Sarah K.")
+        self.make_review(brand, "second", 4)
+        self.make_review(brand, "third", 4)
+
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {
+                "count": 1,
+                "next": None,
+                "previous": None,
+                "results": [
+                    {
+                        "name": "Acme",
+                        "slug": "acme",
+                        "industry": [{"slug": "insurance", "name": "Insurance"}],
+                        "average_rating": 4.33,
+                        "review_count": 3,
+                        "short_description": words(22) + "…",
+                        "top_review": {
+                            "snippet": words(24, "great") + "…",
+                            "rating": 5,
+                            "reviewer_name": "Sarah K.",
+                            "slug": "top",
+                        },
+                    }
+                ],
+            },
+        )
+
+    def test_top_review_is_highest_rating_then_newest_then_highest_id(self):
+        brand = self.make_brand("acme")
+        newest = datetime(2026, 5, 19, 20, 30, tzinfo=UTC)
+        self.make_review(brand, "newest-four", 4, created_at=datetime(2026, 5, 19, 20, 31, tzinfo=UTC))
+        self.make_review(brand, "older-five", 5, created_at=datetime(2026, 5, 19, 20, 29, tzinfo=UTC))
+        self.make_review(brand, "newest-five-higher-id", 5, created_at=newest, id=200)
+        self.make_review(brand, "newest-five-lower-id", 5, created_at=newest, id=100)
+
+        card = self.client.get(self.url).json()["results"][0]
+
+        self.assertEqual(card["top_review"]["slug"], "newest-five-higher-id")
+
+    def test_brand_without_reviews_has_null_average_and_sorts_last(self):
+        self.make_brand("unrated")
+        self.make_brand("low", ratings=[1])
+        self.make_brand("high", ratings=[5])
+
+        cards = self.client.get(self.url).json()["results"]
+
+        self.assertEqual([card["slug"] for card in cards], ["high", "low", "unrated"])
+        self.assertIsNone(cards[2]["average_rating"])
+        self.assertEqual(cards[2]["review_count"], 0)
+        self.assertIsNone(cards[2]["top_review"])
+        self.assertEqual(self.slugs("?ordering=average_rating"), ["low", "high", "unrated"])
+
+    def test_same_mean_and_count_is_ordered_by_id(self):
+        self.make_brand("created-first-higher-id", ratings=[4, 4], id=20)
+        self.make_brand("created-second-lower-id", ratings=[5, 3], id=10)
+
+        self.assertEqual(self.slugs(), ["created-second-lower-id", "created-first-higher-id"])
+
+    def test_review_count_ordering_breaks_ties_by_average_then_id(self):
+        self.make_brand("one-review", ratings=[5])
+        self.make_brand("two-reviews-tie-higher-id", ratings=[4, 4], id=30)
+        self.make_brand("two-reviews-tie-lower-id", ratings=[5, 3], id=20)
+        self.make_brand("two-reviews-higher-average", ratings=[5, 5])
+
+        self.assertEqual(
+            self.slugs("?ordering=-review_count"),
+            ["two-reviews-higher-average", "two-reviews-tie-lower-id", "two-reviews-tie-higher-id", "one-review"],
+        )
+        self.assertEqual(self.slugs("?ordering=review_count")[0], "one-review")
+
+    def test_page_size_below_row_count_returns_every_brand_once(self):
+        for slug in ("first", "second", "third"):
+            self.make_brand(slug, ratings=[4])
+
+        seen = []
+        next_url = self.url + "?page_size=2"
+        while next_url:
+            body = self.client.get(next_url).json()
+            self.assertLessEqual(len(body["results"]), 2)
+            seen += [card["slug"] for card in body["results"]]
+            next_url = body["next"]
+
+        self.assertEqual(sorted(seen), ["first", "second", "third"])
+
+    def test_industry_filter_matches_any_and_counts_reviews_once(self):
+        insurance = Industry.objects.create(name="Insurance", slug="insurance")
+        finance = Industry.objects.create(name="Finance", slug="finance")
+        retail = Industry.objects.create(name="Retail", slug="retail")
+        self.make_brand("bank-and-insurer", ratings=[5, 3], industries=[insurance, finance])
+        self.make_brand("shop", ratings=[4], industries=[retail])
+
+        cards = self.client.get(self.url + "?industry=insurance&industry=finance").json()["results"]
+
+        self.assertEqual([card["slug"] for card in cards], ["bank-and-insurer"])
+        self.assertEqual(cards[0]["review_count"], 2)
+
+    def test_unversioned_brands_url_returns_the_v1_body(self):
+        self.make_brand("acme", ratings=[5, 4])
+
+        self.assertEqual(self.client.get("/api/brands/").json(), self.client.get(self.url).json())
+
+    def test_industries_lists_every_industry_unpaginated(self):
+        Industry.objects.create(name="Retail", slug="retail")
+        Industry.objects.create(name="Finance", slug="finance")
+
+        response = self.client.get("/api/v1/industries/")
+
+        self.assertEqual(
+            response.json(),
+            [{"slug": "finance", "name": "Finance"}, {"slug": "retail", "name": "Retail"}],
+        )
+
+
 def wordpress_brand(id, slug, industry_ids):
     return {
         "id": id,
