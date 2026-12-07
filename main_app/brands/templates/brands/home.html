@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>Honest reviews of consumer brands</h1>
+    <p>Independent customer feedback on insurance, telecom, finance, home services, and retail companies.</p>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <h2>Recent Reviews</h2>
+      <a href="{% url 'review-list' %}">All reviews &rarr;</a>
+    </div>
+    <div class="grid">
+      {% for review in recent_reviews %}
+        {% include "brands/partials/review_card.html" %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
