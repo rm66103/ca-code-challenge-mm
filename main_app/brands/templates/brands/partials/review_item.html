@@ -1,0 +1,25 @@
+{% load stars %}
+{% comment %}
+  The review archive passes `excerpt` to trim the body and name the brand.
+  The brand page leaves it out and shows the full body.
+{% endcomment %}
+<article class="review-item">
+  <div class="review-head">
+    {% if excerpt %}
+      <p class="review-brand"><a href="{% url 'brand-detail' review.brand.slug %}">{{ review.brand.name }}</a></p>
+    {% endif %}
+    <h3><a href="{% url 'review-detail' review.slug %}">{{ review.title }}</a></h3>
+    <div>{% stars review.rating %}</div>
+  </div>
+  <div class="review-byline">
+    {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}
+    &middot; {{ review.created_at|date:"M j, Y" }}
+  </div>
+  <div class="review-body">
+    {% if excerpt %}
+      <p>{{ review.body|truncatewords:40 }}</p>
+    {% else %}
+      {{ review.body|linebreaks }}
+    {% endif %}
+  </div>
+</article>
