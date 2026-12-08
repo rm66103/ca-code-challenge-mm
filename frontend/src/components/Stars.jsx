@@ -21,7 +21,7 @@ export default function Stars({ rating }) {
         {half ? <span className="star-half">{"\u2605"}</span> : null}
         {Array.from({ length: empty }).map((_, index) => (
           <span key={`empty-${index}`} className="star-empty">
-            {"\u2606"}
+            {"\u2605"}
           </span>
         ))}
       </span>{" "}
