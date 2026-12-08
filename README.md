@@ -65,6 +65,21 @@ The main app listens on <http://127.0.0.1:8000>. The auth service listens on <ht
 
 On the host, `manage.py` uses the virtualenv above and needs `SECRET_KEY` set in the environment. Inside a container, use the container's Python.
 
+### Styles
+
+The stylesheet is written in Sass under `scss/` and compiled to `main_app/static/css/main.css`. The source is committed; the compiled CSS is not.
+
+`docker compose up --build` compiles it: the main app's image has a Node stage that runs Dart Sass, which is why the main app builds from the repo root (so it can read `scss/`). The main app's Django static pipeline then serves the result, and `docker compose exec main_app python manage.py collectstatic` gathers it for a production server.
+
+To work on the styles locally, install the toolchain once and watch:
+
+```bash
+npm install
+npm run watch:css
+```
+
+`npm run build:css` compiles once. The pages are served with `DEBUG=1` in development, where Django serves static files directly.
+
 ## Import WordPress data
 
 With both databases migrated, run the whole import:
@@ -116,7 +131,7 @@ After the import, the main app serves these pages at WordPress's URLs:
 | `/review/` and `/review/page/<n>/` | Every review, newest first, 10 per page |
 | `/about/`, `/contact/` | Static pages copied from WordPress |
 
-The brand's average rating and review count are computed from its reviews. They are never stored. The pages have class names but no stylesheet until the Sass is added, so they render unstyled. `/brand/` returns 404 until the React brand list is mounted there.
+The brand's average rating and review count are computed from its reviews. They are never stored. The pages are styled by the compiled Sass (see Styles above). `/brand/` returns 404 until the React brand list is mounted there.
 
 ## API
 
