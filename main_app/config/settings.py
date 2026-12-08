@@ -80,6 +80,9 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 
+# Verifies access tokens locally. The auth service holds the private key (7a, 7b).
+CA_AUTH_PUBLIC_KEY = os.environ["CA_AUTH_PUBLIC_KEY"]
+
 # Where wp_export writes content.json for import_wordpress_content.
 WP_EXPORT_DIR = os.environ.get("WP_EXPORT_DIR", "/wp_export")
 

@@ -35,7 +35,7 @@ Copy the environment file:
 cp .env.example .env
 ```
 
-Set `GITHUB_TOKEN` in `.env` to a fine-grained GitHub token with read-only Contents access on `rm66103/ca-auth-lib-mm`. The auth service build needs it while the library repo is private.
+Set `GITHUB_TOKEN` in `.env` to a fine-grained GitHub token with read-only Contents access on `rm66103/ca-auth-lib-mm`. Both builds, the main app's and the auth service's, need it while the library repo is private. It is passed as a build secret, so it is not stored in either image.
 
 ### Signing keys
 
@@ -48,6 +48,8 @@ printf 'AUTH_PRIVATE_KEY="%s"\nAUTH_PUBLIC_KEY="%s"\n' "$PRIV" "$PUB" >> .env
 ```
 
 Delete the empty `AUTH_PRIVATE_KEY=` and `AUTH_PUBLIC_KEY=` lines that came from `.env.example`. This is a development key. Never reuse it anywhere else.
+
+Only the auth service gets the private key. The main app gets only the public key, as `CA_AUTH_PUBLIC_KEY`, and uses it to verify tokens without calling the auth service.
 
 ### Start
 
@@ -175,6 +177,29 @@ curl -s -X POST http://127.0.0.1:8001/api/v1/logout/ \
 ```
 
 The access token carries `sub` (the user id, as a string), `roles`, `schema_version`, and `exp`. A refresh re-reads the user's current role, so a demoted editor loses the role within five minutes.
+
+## Edit a brand's short description
+
+`GET /api/v1/brands/<slug>/` returns one brand card and needs no token. A brand editor can change the brand's `short_description` with `PATCH` and an access token:
+
+```bash
+curl -s -X PATCH http://127.0.0.1:8000/api/v1/brands/primepath-bank/ \
+  -H 'Authorization: Bearer <access>' \
+  -H 'Content-Type: application/json' \
+  -d '{"short_description": "Online banking with no monthly fees."}'
+```
+
+`/api/brands/<slug>/` serves the same view. Only `short_description` can change. Other fields in the body are ignored.
+
+| Response | When |
+| --- | --- |
+| `200` | The token has the brand-editor role. The body is the updated brand card. |
+| `400` | The text is longer than 300 characters. |
+| `401` | No token, or the token is expired, malformed, or not signed by the auth service. |
+| `403` | The token is valid but has no brand-editor role, for example a review writer's. |
+| `405` | A brand editor sends any method other than `GET` or `PATCH`. The token and role are checked first, so anyone else gets `401` or `403`. |
+
+Send `""` to clear the text. The card then shows the first 22 words of the brand body again. Running the import again does not overwrite an edit.
 
 Run the auth service tests:
 

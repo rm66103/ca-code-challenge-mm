@@ -4,6 +4,7 @@ from rest_framework import serializers
 from .models import Brand, Industry
 
 SHORT_DESCRIPTION_WORDS = 22
+SHORT_DESCRIPTION_MAX_LENGTH = 300
 TOP_REVIEW_SNIPPET_WORDS = 24
 
 
@@ -52,3 +53,12 @@ class BrandCardSerializer(serializers.ModelSerializer):
             "reviewer_name": review["reviewer_name"],
             "slug": review["slug"],
         }
+
+
+class BrandShortDescriptionSerializer(serializers.ModelSerializer):
+    """The one field a brand editor can change. Blank brings back the 22-word fallback."""
+
+    class Meta:
+        model = Brand
+        fields = ["short_description"]
+        extra_kwargs = {"short_description": {"allow_blank": True, "max_length": SHORT_DESCRIPTION_MAX_LENGTH}}
