@@ -11,6 +11,11 @@ def home(request):
     return render(request, "brands/home.html", {"recent_reviews": recent_reviews})
 
 
+def brand_list(request):
+    # The React <BrandList /> mounts here and reads the brand API. Nothing is rendered server-side.
+    return render(request, "brands/brand_list.html")
+
+
 def brand_detail(request, slug):
     brand = get_object_or_404(Brand.objects.with_card_stats().prefetch_related("industries"), slug=slug)
     reviews = brand.reviews.order_by(*NEWEST_FIRST)

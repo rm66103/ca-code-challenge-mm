@@ -1,0 +1,42 @@
+// The brand list's filter and sort controls (M11).
+.brand-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.filter {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+
+  legend {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0 6px;
+  }
+}
+
+.filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 16px;
+  font-size: 0.95rem;
+}
+
+.sort {
+  font-size: 0.95rem;
+
+  select {
+    font: inherit;
+    margin-left: 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-card);
+    color: var(--color-text);
+  }
+}

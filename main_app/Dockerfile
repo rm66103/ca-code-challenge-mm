@@ -8,6 +8,15 @@ COPY scss/ ./scss
 RUN npm install -g sass \
     && sass scss/main.scss /build/main.css --style=compressed --no-source-map
 
+# Build the React brand list into main_app/static/brand (5g).
+FROM node:22-slim AS frontend
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./frontend/
+RUN cd frontend && npm ci
+COPY scss/ ./scss
+COPY frontend/ ./frontend/
+RUN cd frontend && npm run build
+
 FROM python:3.15.2-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -33,6 +42,7 @@ RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN \
 
 COPY main_app/ ./
 COPY --from=sass /build/main.css ./static/css/main.css
+COPY --from=frontend /build/main_app/static/brand/brand-list.js ./static/brand/brand-list.js
 RUN chown -R app:app /app
 
 USER app
