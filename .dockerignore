@@ -1,0 +1,26 @@
+# The main app builds from the repo root so its Dockerfile can reach scss/.
+# Keep the context to what the image needs: main_app/ and scss/.
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+**/__pycache__/
+**/*.pyc
+*.sqlite3
+*.sqlite3-*
+
+node_modules/
+auth_service/
+db/
+wp_export/
+scripts/
+reference/
+frontend/
+README.md
+CHALLENGE.md
+docker-compose.yml
+
+# Compiled output: the sass stage regenerates it.
+main_app/static/css/
+staticfiles/

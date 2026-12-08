@@ -31,6 +31,8 @@ staticfiles/
 
 # Frontend
 node_modules/
+# Compiled CSS; the source is scss/ (6g)
+main_app/static/css/
 
 # OS and editor
 .DS_Store

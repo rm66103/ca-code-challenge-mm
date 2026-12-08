@@ -1,0 +1,110 @@
+// The page frame: container, header, nav, sections, grid, footer.
+@use '../tokens' as t;
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.site-header {
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  padding: 18px 0;
+
+  .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+}
+
+.site-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.01em;
+
+  a {
+    color: var(--color-text);
+  }
+}
+
+.site-nav {
+  display: flex;
+  gap: 22px;
+  font-size: 0.95rem;
+
+  a {
+    color: var(--color-text);
+    font-weight: 500;
+
+    &:hover {
+      color: var(--color-primary);
+    }
+  }
+}
+
+.section {
+  padding: 48px 0;
+
+  h2 {
+    font-size: 1.5rem;
+    margin: 0 0 24px;
+    letter-spacing: -0.01em;
+  }
+}
+
+// A white band with hairline borders. The front page set this inline; it is a
+// class now (6f).
+.section-alt {
+  background: var(--color-card);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 0;
+  }
+
+  a {
+    font-size: 0.9rem;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.site-footer {
+  background: var(--color-footer-bg);
+  color: var(--color-footer-text);
+  padding: 32px 0;
+  margin-top: 64px;
+  font-size: 0.9rem;
+
+  a {
+    color: var(--color-footer-link);
+  }
+}
+
+@include t.below(medium) {
+  .site-header .container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,7 +1,9 @@
 services:
   main_app:
     build:
-      context: ./main_app
+      # The repo root, so the image can compile scss/ (shared with React).
+      context: .
+      dockerfile: main_app/Dockerfile
       secrets:
         - github_token
     ports:

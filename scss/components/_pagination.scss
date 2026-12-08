@@ -1,0 +1,23 @@
+// The Django templates render pagination as plain links and mark the current
+// page with `aria-current="page"`, not WordPress's `.page-numbers.current`
+// classes, so the rules target the links and that attribute (6d1).
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 0;
+
+  a {
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-card);
+    color: var(--color-text);
+  }
+
+  a[aria-current="page"] {
+    background: var(--color-primary);
+    color: var(--color-on-dark);
+    border-color: var(--color-primary);
+  }
+}

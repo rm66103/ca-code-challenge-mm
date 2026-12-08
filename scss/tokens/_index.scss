@@ -1,0 +1,4 @@
+// The media mixin is forwarded so any layer can `@use '../tokens'` to reach it.
+@forward 'breakpoints';
+// Forwarding roles emits the :root custom properties once.
+@forward 'roles';

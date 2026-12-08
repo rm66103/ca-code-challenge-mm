@@ -1,4 +1,13 @@
 # syntax=docker/dockerfile:1
+
+# Compile the SCSS. The build context is the repo root, so this stage can read
+# scss/, which the main app shares with the React build (6g, 5e).
+FROM node:22-slim AS sass
+WORKDIR /build
+COPY scss/ ./scss
+RUN npm install -g sass \
+    && sass scss/main.scss /build/main.css --style=compressed --no-source-map
+
 FROM python:3.15.2-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -14,7 +23,7 @@ RUN useradd --create-home --uid 1000 app \
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY main_app/requirements.txt .
 # The token exists only for this command. It is not written to git config or to a layer.
 RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN \
     GIT_CONFIG_COUNT=1 \
@@ -22,7 +31,8 @@ RUN --mount=type=secret,id=github_token,env=GITHUB_TOKEN \
     GIT_CONFIG_VALUE_0="https://github.com/" \
     pip install --no-cache-dir -r requirements.txt
 
-COPY . .
+COPY main_app/ ./
+COPY --from=sass /build/main.css ./static/css/main.css
 RUN chown -R app:app /app
 
 USER app

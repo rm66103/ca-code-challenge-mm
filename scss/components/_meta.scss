@@ -1,0 +1,27 @@
+// Flat, so the muted-and-small look is the same on a card and off it. The theme
+// scoped these under `.card` and `.review-item`, which left the brand-page count
+// and the review-page byline unstyled (6c).
+.meta {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.review-byline {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  margin: 4px 0 12px;
+}
+
+// The brand name above a review in the archive. The theme painted this inline
+// on `.meta`; it is a class now (6c, 6f).
+.review-brand {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+
+  a {
+    color: var(--color-primary);
+  }
+}

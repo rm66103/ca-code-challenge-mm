@@ -1,0 +1,12 @@
+{
+  "name": "ca-code-challenge-frontend",
+  "private": true,
+  "description": "Sass build for the Django pages and the React brand list.",
+  "scripts": {
+    "build:css": "sass scss/main.scss main_app/static/css/main.css --style=compressed --no-source-map",
+    "watch:css": "sass --watch scss/main.scss main_app/static/css/main.css"
+  },
+  "devDependencies": {
+    "sass": "^1.80.0"
+  }
+}
