@@ -33,6 +33,8 @@ staticfiles/
 node_modules/
 # Compiled CSS; the source is scss/ (6g)
 main_app/static/css/
+# Built React bundle; the source is frontend/ (5g)
+main_app/static/brand/
 
 # OS and editor
 .DS_Store

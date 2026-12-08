@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Brands – {% endblock %}
+
+{% block content %}
+<div id="brand-list-root"></div>
+<noscript>
+  <section class="section">
+    <div class="container">
+      <p class="meta">The brand list needs JavaScript. The brand API is at <a href="/api/v1/brands/">/api/v1/brands/</a>.</p>
+    </div>
+  </section>
+</noscript>
+<script defer src="{% static 'brand/brand-list.js' %}"></script>
+{% endblock %}

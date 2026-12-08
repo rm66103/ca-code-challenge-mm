@@ -80,6 +80,22 @@ npm run watch:css
 
 `npm run build:css` compiles once. The pages are served with `DEBUG=1` in development, where Django serves static files directly.
 
+### Brand list (React)
+
+The `/brand/` page is a React `<BrandList />` in `frontend/`. It lists every brand, filters by industry, sorts, and paginates, all against the brand list API. It shares the one `scss/` tree, so it looks like the server-rendered pages.
+
+`docker compose up --build` builds it: the main app's image has a Node stage that runs `npm run build`, and the final image copies the bundle to `main_app/static/brand/brand-list.js`, which the Django page loads. The source is committed; the built bundle is not.
+
+To work on it locally, run the dev server, which proxies `/api` to Django on port 8000 and loads the shared SCSS:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+`npm test` runs the component tests once (Vitest and React Testing Library).
+
 ## Import WordPress data
 
 With both databases migrated, run the whole import:
@@ -126,12 +142,13 @@ After the import, the main app serves these pages at WordPress's URLs:
 | URL | Page |
 | --- | --- |
 | `/` | Homepage: a hero and the 6 newest reviews |
+| `/brand/` | The React brand list: every brand, filterable by industry, sortable, paginated |
 | `/brand/<slug>/` | A brand, its average rating, and all its reviews, newest first |
 | `/review/<slug>/` | One review |
 | `/review/` and `/review/page/<n>/` | Every review, newest first, 10 per page |
 | `/about/`, `/contact/` | Static pages copied from WordPress |
 
-The brand's average rating and review count are computed from its reviews. They are never stored. The pages are styled by the compiled Sass (see Styles above). `/brand/` returns 404 until the React brand list is mounted there.
+The brand's average rating and review count are computed from its reviews. They are never stored. The pages are styled by the compiled Sass (see Styles above). The `/brand/` list is a React component (see Brand list below).
 
 ## API
 

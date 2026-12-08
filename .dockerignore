@@ -1,5 +1,5 @@
-# The main app builds from the repo root so its Dockerfile can reach scss/.
-# Keep the context to what the image needs: main_app/ and scss/.
+# The main app builds from the repo root so its Dockerfile can reach scss/ and
+# frontend/. Keep the context to what the image needs.
 .git
 .gitignore
 .env
@@ -16,11 +16,11 @@ db/
 wp_export/
 scripts/
 reference/
-frontend/
 README.md
 CHALLENGE.md
 docker-compose.yml
 
-# Compiled output: the sass stage regenerates it.
+# Compiled output: the build stages regenerate it.
 main_app/static/css/
+main_app/static/brand/
 staticfiles/
