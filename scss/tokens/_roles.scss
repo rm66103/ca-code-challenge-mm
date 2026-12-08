@@ -1,0 +1,38 @@
+// Each role names a job and points at one primitive. Components read the custom
+// properties below, never a primitive, so a reskin changes one line here (6a).
+// A later theme or dark mode resets these custom properties and every component
+// follows; this project defines one set.
+@use 'primitives' as *;
+
+:root {
+  --color-bg: #{$sand-50};
+  --color-card: #{$white};
+  --color-on-dark: #{$white};
+  --color-text: #{$ink};
+  --color-muted: #{$gray-500};
+  --color-border: #{$gray-200};
+
+  --color-primary: #{$teal-600};
+  --color-primary-dark: #{$teal-700};
+  --color-hero-start: #{$teal-600};
+  --color-hero-end: #{$teal-900};
+
+  --color-star: #{$amber-500};
+  --color-star-empty: #{$gray-400};
+
+  --color-excerpt: #{$gray-700};
+  --color-review-body: #{$gray-800};
+
+  --color-badge-bg: #{$emerald-50};
+  --color-badge-border: #{$emerald-100};
+
+  --color-footer-bg: #{$gray-900};
+  --color-footer-text: #{$gray-300};
+  --color-footer-link: #{$gray-400};
+
+  --radius: #{$radius};
+  --shadow-sm: #{$shadow-sm};
+  --shadow: #{$shadow};
+  --max-width: #{$max-width};
+  --font-sans: #{$font-sans};
+}

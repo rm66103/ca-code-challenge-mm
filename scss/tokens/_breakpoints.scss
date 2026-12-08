@@ -1,0 +1,21 @@
+@use 'sass:map';
+
+// One named scale, the Bootstrap shape. A component names a size; it never
+// writes a raw pixel query (6e). The source had a single 640px query; that
+// behaviour now triggers at `medium`.
+$breakpoints: (
+  small: 576px,
+  medium: 768px,
+  large: 992px,
+  extra-large: 1200px,
+);
+
+@mixin below($name) {
+  $value: map.get($breakpoints, $name);
+  @if not $value {
+    @error "Unknown breakpoint: #{$name}. Use one of #{map.keys($breakpoints)}.";
+  }
+  @media (max-width: ($value - 0.02px)) {
+    @content;
+  }
+}

@@ -1,0 +1,39 @@
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.95rem;
+  letter-spacing: 1px;
+}
+
+.star-full {
+  color: var(--color-star);
+}
+
+.star-empty {
+  color: var(--color-star-empty);
+}
+
+// A filled glyph clipped to its left half over an empty base, so a 3.5 shows a
+// real half star. The exact rating is still spoken text (accessibility rule).
+.star-half {
+  position: relative;
+  color: var(--color-star-empty);
+
+  &::before {
+    content: "\2605";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 50%;
+    overflow: hidden;
+    color: var(--color-star);
+  }
+}
+
+.rating-value {
+  margin-left: 8px;
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
