@@ -35,8 +35,6 @@ Copy the environment file:
 cp .env.example .env
 ```
 
-Set `GITHUB_TOKEN` in `.env` to a fine-grained GitHub token with read-only Contents access on `rm66103/ca-auth-lib-mm`. Both builds, the main app's and the auth service's, need it while the library repo is private. It is passed as a build secret, so it is not stored in either image.
-
 ### Signing keys
 
 Generate the RSA key pair that signs access tokens and append it to `.env`. Nothing is written to disk except `.env`, which is gitignored:
@@ -210,6 +208,8 @@ curl -s -X POST http://127.0.0.1:8001/api/v1/logout/ \
 
 The access token carries `sub` (the user id, as a string), `roles`, `schema_version`, and `exp`. A refresh re-reads the user's current role, so a demoted editor loses the role within five minutes.
 
+**When the auth service is down.** The main app verifies tokens with its public key and never calls the auth service on a request. Public pages, the brand list, brand detail, and a `PATCH` with a still-valid access token all keep working while the auth service is down. Only getting a token, refreshing one, and logging out fail, since those are the auth service's own endpoints. Once an access token expires an editor cannot get a new one until the auth service is back. No request path crosses services, so nothing fails open.
+
 ## Edit a brand's short description
 
 `GET /api/v1/brands/<slug>/` returns one brand card and needs no token. A brand editor can change the brand's `short_description` with `PATCH` and an access token:
@@ -243,6 +243,26 @@ Run the main app tests:
 
 ```bash
 docker compose run --rm main_app python manage.py test brands
+```
+
+## Shared library
+
+Token verification and the role check live in [`ca-auth`](https://github.com/rm66103/ca-auth-lib-mm), a separate repository. Each service installs it from a git tag in its `requirements.txt`:
+
+```text
+ca-auth @ git+https://github.com/rm66103/ca-auth-lib-mm.git@v0.1.0
+```
+
+The two services can sit on different tags. To move one to a new version, change that line and rebuild that service only. A breaking token change ships as a short compatibility window; the library's own README describes it.
+
+The library's tests run with neither Django service present. They generate RSA keys and sign real tokens, so signature verification is exercised, not mocked:
+
+```bash
+git clone https://github.com/rm66103/ca-auth-lib-mm.git
+cd ca-auth-lib-mm
+pyenv virtualenv 3.15.2 ca-auth-lib
+PYENV_VERSION=ca-auth-lib python -m pip install -e .
+DJANGO_SETTINGS_MODULE=tests.settings PYENV_VERSION=ca-auth-lib python -m django test tests
 ```
 
 ## Source files

@@ -6,19 +6,25 @@
   letter-spacing: 1px;
 }
 
+// All three states use the same filled glyph, so they share one size and
+// baseline. "Empty" is that glyph outlined with a text stroke and no fill, and
+// the half overlays a gold left half on the same glyph, so the gold meets the
+// outline exactly. The exact rating is still spoken text (accessibility rule).
 .star-full {
   color: var(--color-star);
+  -webkit-text-stroke: 1px var(--color-star);
 }
 
 .star-empty {
-  color: var(--color-star-empty);
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-star-empty);
 }
 
-// A filled glyph clipped to its left half over an empty base, so a 3.5 shows a
-// real half star. The exact rating is still spoken text (accessibility rule).
 .star-half {
   position: relative;
-  color: var(--color-star-empty);
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-star-empty);
 
   &::before {
     content: "\2605";
@@ -28,6 +34,7 @@
     width: 50%;
     overflow: hidden;
     color: var(--color-star);
+    -webkit-text-stroke: 1px var(--color-star);
   }
 }
 
