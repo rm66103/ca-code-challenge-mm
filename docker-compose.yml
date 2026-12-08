@@ -4,8 +4,6 @@ services:
       # The repo root, so the image can compile scss/ (shared with React).
       context: .
       dockerfile: main_app/Dockerfile
-      secrets:
-        - github_token
     ports:
       - "127.0.0.1:8000:8000"
     environment:
@@ -23,8 +21,6 @@ services:
   auth_service:
     build:
       context: ./auth_service
-      secrets:
-        - github_token
     ports:
       - "127.0.0.1:8001:8000"
     environment:
@@ -74,7 +70,3 @@ volumes:
   main_app_data:
   auth_service_data:
   wp_export:
-
-secrets:
-  github_token:
-    environment: GITHUB_TOKEN
