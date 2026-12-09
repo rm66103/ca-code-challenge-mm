@@ -8,8 +8,9 @@ alwaysApply: false
 
 - Docker Compose runs the services this repo owns: the main Django app and the auth Django service. Each has its own SQLite file on its own volume.
 - The main app, the auth service, the frontend, and the Sass live in sibling folders in this repo.
-- Each service's Docker build context is that service's folder only. A Dockerfile never copies the repo root or a sibling folder (`COPY ../frontend` cannot work).
-- Anything a service image needs from outside its folder is built inside that folder's context or installed as a dependency. It is never copied across.
+- The auth service and `wp_export` build from their own folders. A Dockerfile cannot copy a path outside its build context (`COPY ../frontend` cannot work).
+- The main app builds from the repo root (`context: .`, `dockerfile: main_app/Dockerfile`) so the image can compile `scss/` and the React bundle in `frontend/`. Both are copied into the image at build time. The running container does not read them from the host.
+- Anything else a service image needs from outside its folder is installed as a dependency. It is not copied in at runtime.
 - The shared auth library lives in its own Git repo. Each service installs it from a git URL pinned to a tag in that service's requirements file:
 
 ```text
