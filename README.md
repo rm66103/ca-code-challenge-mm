@@ -265,6 +265,101 @@ PYENV_VERSION=ca-auth-lib python -m pip install -e .
 DJANGO_SETTINGS_MODULE=tests.settings PYENV_VERSION=ca-auth-lib python -m django test tests
 ```
 
+## Modeling
+
+The data model for both Django services.
+
+Properties marked *(open)* wait on a decision. Everything else is decided.
+
+### Auth service
+
+Owns accounts, passwords, and roles. Nothing else stores them.
+
+#### User
+
+The custom user model. `AUTH_USER_MODEL` is set before the first migration.
+
+- `id` - integer - The WordPress `wp_users.ID`. `1` through `9` in the dump, `admin` is `1`. Reviews store it as `auth_user_id`. New accounts continue past `9`.
+- `username` - string - The login, from WordPress `user_login`.
+- `password` - hash - Not the WordPress hash. Import forces a reset on the auth service. Django is not taught the WordPress 6.8 hasher (bcrypt over HMAC-SHA384).
+- `display_name` - string - The account's current name, from WordPress `display_name`.
+- `role` - role - `brand-editor` or `review-writer`. The old names `reader` and `editor` are retired. The token carries this name. User id 1 (`administrator`) is `brand-editor`. User ids 2 through 9 (`subscriber`, the review authors) are `review-writer`.
+
+### Main app
+
+Brands, reviews, and industries. No passwords, no roles, no user rows.
+
+#### Industry
+
+- `id` - integer - WordPress `wp_terms.term_id`. The upsert key for a re-run.
+- `name` - string - "Insurance", "Telecom", and so on.
+- `slug` - slug, unique - From WordPress `term.slug`.
+
+`GET /api/v1/industries/` lists every row as `{slug, name}` for the filter.
+
+#### Brand
+
+- `id` - integer - WordPress `wp_posts.ID` for `post_type = 'brand'`. The upsert key for a re-run.
+- `name` - string - From `post_title`.
+- `slug` - slug, unique - From `post_name`, not regenerated. `slugify("Acme Insurance Co.")` would give the wrong slug.
+- `industries` - many-to-many to Industry - A brand can be in more than one. The API key is still `industry`, a list.
+- `body` - text - Plain text from `post_content`. The import strips `<p>` tags and keeps a blank line between paragraphs. Templates add the markup.
+- `short_description` - text, blank until an editor saves one - The blurb the API returns and `PATCH` edits. WordPress has no such field. The import leaves it empty. A read returns the stored text, or the first 22 words of `body` when the column is blank. The same rule is used on the brand cards.
+- `website_url` - URL, optional - The brand's site. From postmeta `website_url`. Optional, as in ACF.
+- `founded_year` - integer, optional - Whole years only (`1985`, `1978`, `1999`, `2014`, `2005`). Sorts as a number.
+- `headquarters` - string, optional - From postmeta `headquarters`.
+
+ACF pointer rows (`_website_url` and the other keys that start with `_` and hold a `field_...` id) are dropped. They point at the plugin's field definition, not a second copy of the value.
+
+No `average_rating` column. See Derived values.
+
+#### Review
+
+- `id` - integer - WordPress `wp_posts.ID` for `post_type = 'review'`. The upsert key for a re-run.
+- `brand` - foreign key to Brand - Same database, so a real foreign key.
+- `title` - string - From `post_title`.
+- `slug` - slug, unique, max length 200 - From `post_name`. One slug is 51 characters, past Django's default of 50.
+- `body` - text - Plain text from `post_content`. The import strips `<p>` tags and keeps a blank line between paragraphs. Templates add the markup.
+- `rating` - integer, 1 to 5 - Whole stars only. No half stars, now or later. All 60 stored ratings are integers.
+- `reviewer_name` - string, optional - The name printed on this review. Not a lookup key.
+- `reviewer_location` - string, optional - The city printed on this review.
+- `auth_user_id` - integer - The WordPress user id, same value as the auth service's user id. Not a foreign key.
+- `created_at` - datetime - From `post_date`.
+
+### Derived values
+
+Computed by `Brand.objects.with_card_stats()`, the brand query the API, the brand page, and the homepage already run. Nothing is stored.
+
+- **Average rating.** The mean of the brand's integer ratings. The mean is a decimal (Acme is about 3.92) and is not stored. A later cached column would be a decimal. Review ratings stay integers. WordPress's stored `average_rating` is wrong for 4 of 5 brands and is not used.
+- **Review count.** The number of reviews for the brand.
+- **Top review snippet.** The first 24 words of the brand's top review: highest rating, then newest `created_at`, then review id. Returned on the brand query, not stored.
+
+If monitoring shows the endpoint is slow, a background job keeps a stored average with the highest review id it covers. It saves only if no newer review arrived while it was calculating. Edits and deletes always recalculate.
+
+### How the two services connect
+
+- **No cross-database foreign key.** `Review.auth_user_id` is a plain column. The import writes the same id on both sides. The database cannot check it.
+- **Look up accounts by id, never by name.** `reviewer_name` matches `display_name` on all 60 reviews today, and it is still only the byline text.
+- **Public pages do not call the auth service.** A review's byline is on the review, so pages render when the auth service is down.
+- **The id is the WordPress user id.** Both imports write `wp_users.ID`. The token's `sub` claim is that same integer, as a string. No separate legacy-id column. The token also carries expiry, a roles claim (`brand-editor` or `review-writer`), and `schema_version` starting at `1`.
+- **`request.user` in the main app is not a row.** Each request builds a small in-memory principal from the token claims. No user table, no password, no role column.
+
+### Why the byline lives on the review
+
+The byline is the credit on a review: the reviewer's name and city, like "Sarah K. — Denver." It is stored on the review as plain text (`reviewer_name` and `reviewer_location`), copied from WordPress as published, and printed on the pages as display text. It is never used to look up an account.
+
+- **Location.** Sarah K. has reviews in Denver, Stamford, and Marble Falls. A city on the account would keep one and drop the others.
+- **Name.** The review keeps the name it was published with. A later rename of the account does not rewrite old reviews.
+- **Pillar 5.** A `User` or `Reviewer` in the main app would need a password and a role, which the main app cannot store.
+
+### Left out on purpose
+
+- WordPress `post_author` on brands and pages. It is `0` and points at no user.
+- ACF pointer rows such as `_website_url`. The value is `field_brand_website_url`, the plugin's field id, not a second copy of the website.
+- WordPress's stored `average_rating`, unless a live task asks to show it next to the derived value.
+- Yoast title and meta description. Read all five. They are search-page blurbs, including Acme's frozen "Read 12 independent customer reviews…". Not imported.
+- A `ReviewerProfile` for biographical data. The WordPress users have nothing to fill it with yet.
+
 ## Source files
 
 These four files were copied from the original challenge repo.
