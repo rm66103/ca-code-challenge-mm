@@ -282,7 +282,6 @@ The custom user model. `AUTH_USER_MODEL` is set before the first migration.
 - `id` - integer - The WordPress `wp_users.ID`. `1` through `9` in the dump, `admin` is `1`. Reviews store it as `auth_user_id`. New accounts continue past `9`.
 - `username` - string - The login, from WordPress `user_login`.
 - `password` - hash - Not the WordPress hash. Import forces a reset on the auth service. Django is not taught the WordPress 6.8 hasher (bcrypt over HMAC-SHA384).
-- `display_name` - string - The account's current name, from WordPress `display_name`.
 - `role` - role - `brand-editor` or `review-writer`. The old names `reader` and `editor` are retired. The token carries this name. User id 1 (`administrator`) is `brand-editor`. User ids 2 through 9 (`subscriber`, the review authors) are `review-writer`.
 
 ### Main app
@@ -339,7 +338,7 @@ If monitoring shows the endpoint is slow, a background job keeps a stored averag
 ### How the two services connect
 
 - **No cross-database foreign key.** `Review.auth_user_id` is a plain column. The import writes the same id on both sides. The database cannot check it.
-- **Look up accounts by id, never by name.** `reviewer_name` matches `display_name` on all 60 reviews today, and it is still only the byline text.
+- **Look up accounts by id, never by name.** `reviewer_name` matches the WordPress account's `display_name` on all 60 reviews today, and it is still only the byline text. That name is not imported onto the account.
 - **Public pages do not call the auth service.** A review's byline is on the review, so pages render when the auth service is down.
 - **The id is the WordPress user id.** Both imports write `wp_users.ID`. The token's `sub` claim is that same integer, as a string. No separate legacy-id column. The token also carries expiry, a roles claim (`brand-editor` or `review-writer`), and `schema_version` starting at `1`.
 - **`request.user` in the main app is not a row.** Each request builds a small in-memory principal from the token claims. No user table, no password, no role column.
@@ -354,6 +353,7 @@ The byline is the credit on a review: the reviewer's name and city, like "Sarah 
 
 ### Left out on purpose
 
+- WordPress `display_name`. The printed name is `reviewer_name` on the review. The account does not store a name.
 - WordPress `post_author` on brands and pages. It is `0` and points at no user.
 - ACF pointer rows such as `_website_url`. The value is `field_brand_website_url`, the plugin's field id, not a second copy of the website.
 - WordPress's stored `average_rating`, unless a live task asks to show it next to the derived value.
